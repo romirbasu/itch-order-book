@@ -1,5 +1,5 @@
-// Throughput of one producer and one consumer through the SPSC queue, padded vs unpadded.
-// The gap between the two is your false-sharing result for docs/RESULTS.md.
+// Throughput of one producer and one consumer through the SPSC queue, with and without cache-line
+// padding and with and without cached copies of the other side's index (see spsc_queue.hpp).
 //
 // Run it pinned to two physical cores, with the release preset:
 //   Linux:    taskset -c 2,4 build/release/bench/bench_queue
@@ -12,9 +12,9 @@
 
 #include "queue/spsc_queue.hpp"
 
-template <bool Padded>
+template <bool Padded, bool Cached>
 static void BM_SpscThroughput(benchmark::State& state) {
-    using Q = ob::SpscQueue<std::uint64_t, 4096, Padded>;
+    using Q = ob::SpscQueue<std::uint64_t, 4096, Padded, Cached>;
     auto q = std::make_unique<Q>();
     std::uint64_t v = 0;
     if (!q->try_push(1) || !q->try_pop(v)) {
@@ -38,5 +38,7 @@ static void BM_SpscThroughput(benchmark::State& state) {
     state.SetItemsProcessed(state.iterations());
 }
 
-BENCHMARK_TEMPLATE(BM_SpscThroughput, true)->Name("SpscThroughput/padded")->UseRealTime();
-BENCHMARK_TEMPLATE(BM_SpscThroughput, false)->Name("SpscThroughput/unpadded")->UseRealTime();
+BENCHMARK_TEMPLATE(BM_SpscThroughput, true, true)->Name("SpscThroughput/padded")->UseRealTime();
+BENCHMARK_TEMPLATE(BM_SpscThroughput, false, true)->Name("SpscThroughput/unpadded")->UseRealTime();
+BENCHMARK_TEMPLATE(BM_SpscThroughput, true, false)->Name("SpscThroughput/padded_nocache")->UseRealTime();
+BENCHMARK_TEMPLATE(BM_SpscThroughput, false, false)->Name("SpscThroughput/unpadded_nocache")->UseRealTime();

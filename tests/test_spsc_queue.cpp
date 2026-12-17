@@ -83,9 +83,9 @@ namespace {
 // One producer, one consumer, a long increasing sequence. Any lost, duplicated or reordered
 // item shows up as a mismatch. A missing release/acquire may pass on x86 (which is strongly
 // ordered) and still be wrong: that's what TSan, and ARM machines, are for.
-template <bool Padded>
+template <bool Padded, bool Cached = true>
 void stress() {
-    using Q = SpscQueue<std::uint64_t, 1024, Padded>;
+    using Q = SpscQueue<std::uint64_t, 1024, Padded, Cached>;
     auto q = std::make_unique<Q>();
     {
         std::uint64_t v = 0;  // fail fast here instead of spinning forever below
@@ -114,3 +114,4 @@ void stress() {
 
 TEST(SpscQueue, TwoThreadStressPadded) { stress<true>(); }
 TEST(SpscQueue, TwoThreadStressUnpadded) { stress<false>(); }
+TEST(SpscQueue, TwoThreadStressWithoutCachedIndices) { stress<true, false>(); }
