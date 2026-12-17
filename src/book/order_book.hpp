@@ -1,8 +1,6 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
-#include <functional>
-#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -69,12 +67,36 @@ public:
     [[nodiscard]] std::string check_invariants() const;
 
 private:
-    void unlink(Order* o);
-    OrderPool* pool_;  // non-owning; the pool must outlive the book
+    // One side of the book: levels sorted by `key`, with the BEST level at the back.
+    //   bids: key = price            (ascending, so the highest bid is last)
+    //   asks: key = ~price           (bit-flipped, so the lowest ask is last)
+    // One code path then serves both sides. Most activity is at or near the best price, so
+    // inserts and erases there move only a few elements, and the search starts from the back.
+    // The vector holds small {key, PriceLevel*} pairs, many per cache line, instead of a tree
+    // of separately allocated nodes. PriceLevel objects themselves live in a slab pool, so
+    // Order::level pointers stay valid when the vector shifts.
+    struct LevelRef {
+        std::uint32_t key;
+        PriceLevel* level;
+    };
+    using Ladder = std::vector<LevelRef>;
 
-    // Phase 2 baseline. Phase 6: replace these with cache-friendly structures and measure.
-    std::map<Price, PriceLevel, std::greater<>> bids_;  // best (highest) first
-    std::map<Price, PriceLevel> asks_;                  // best (lowest) first
+    static std::uint32_t key_of(Side side, Price price) noexcept {
+        return side == Side::Buy ? price : ~price;
+    }
+    Ladder& ladder(Side side) noexcept { return side == Side::Buy ? bids_ : asks_; }
+    const Ladder& ladder(Side side) const noexcept { return side == Side::Buy ? bids_ : asks_; }
+
+    // Index of the first entry with key >= `key` (std::lower_bound semantics), checking the
+    // last few entries linearly before falling back to binary search.
+    static std::size_t lower_bound(const Ladder& l, std::uint32_t key) noexcept;
+    PriceLevel* find_or_insert_level(Side side, Price price);
+    void unlink(Order* o);
+
+    OrderPool* pool_;  // non-owning; the pool must outlive the book
+    SlabPool<PriceLevel, 64> level_pool_;  // small chunks: thousands of books
+    Ladder bids_;
+    Ladder asks_;
     OrderIndex orders_;
 };
 
