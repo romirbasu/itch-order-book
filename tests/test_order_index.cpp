@@ -1,4 +1,4 @@
-// Phase 6: the open-addressing order index, checked against std::unordered_map.
+// The open-addressing order index, checked against std::unordered_map.
 #include <gtest/gtest.h>
 
 #include <random>

@@ -1,5 +1,5 @@
 // Single-threaded cost per operation of the order book and the matching engine on synthetic
-// flow. Run before and after every phase 6 change, and log the numbers in docs/RESULTS.md.
+// flow. scripts/bench.ps1 runs it pinned; results are logged in docs/RESULTS.md.
 //   build/release/bench/bench_book --benchmark_repetitions=5 --benchmark_report_aggregates_only
 #include <benchmark/benchmark.h>
 

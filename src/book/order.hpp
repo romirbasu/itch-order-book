@@ -10,6 +10,9 @@ struct PriceLevel;
 // A resting order. Owned by an OrderPool; books and indexes only hold non-owning pointers.
 // prev/next form an intrusive FIFO list inside the order's price level: cancels are O(1)
 // with no search, and there's no separate list-node allocation.
+//
+// 48 bytes (41 of fields plus padding), so it never straddles more than two cache lines and
+// the pointers walked during matching (next, level) sit next to the id.
 struct Order {
     OrderId id{};
     Order* prev{};
@@ -18,15 +21,11 @@ struct Order {
     Price price{};
     Qty qty{};  // remaining
     Side side{};
-    // TODO(phase 6): print sizeof(Order). Put the fields touched on every match first and
-    // keep the struct within one cache line.
 };
+static_assert(sizeof(Order) <= 48);
 
-// All resting orders at one price on one side, oldest first.
-//
-// Order::level points into whatever container holds the levels. std::map nodes never move,
-// so that's safe in phase 2. If phase 6 moves levels into a std::vector, the pointers break
-// on reallocation: store an index instead, or reserve up front.
+// All resting orders at one price on one side, oldest first. Levels come from a slab pool
+// (see OrderBook), so Order::level stays valid while the book's sorted ladder shifts around.
 struct PriceLevel {
     Price price{};
     Qty total_qty{};
@@ -34,9 +33,9 @@ struct PriceLevel {
     Order* head{};  // oldest: trades first (time priority)
     Order* tail{};  // newest
 
-    // TODO(phase 2): link `o` at the tail, set o->level, update total_qty and count.
+    // Link `o` at the tail and set o->level.
     void push_back(Order* o) noexcept;
-    // TODO(phase 2): unlink `o` from anywhere in the list and update total_qty and count.
+    // Unlink `o` from anywhere in the list.
     void erase(Order* o) noexcept;
 
     [[nodiscard]] bool empty() const noexcept { return head == nullptr; }

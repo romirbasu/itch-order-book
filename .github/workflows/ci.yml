@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.preset }} (${{ matrix.compiler }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { preset: debug, compiler: g++ }
+          - { preset: debug, compiler: clang++ }
+          - { preset: release, compiler: g++ }
+          # Sanitizers: ASan/UBSan for memory errors and UB, TSan for data races in the
+          # SPSC queue. x86 is strongly ordered, so a missing release/acquire can pass every
+          # functional test; TSan checks the C++ memory model instead of the hardware.
+          - { preset: asan, compiler: clang++ }
+          - { preset: tsan, compiler: clang++ }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build clang
+      - name: Allow TSan's memory layout
+        # Recent kernels randomise mmap addresses more than TSan's shadow memory supports,
+        # which aborts every TSan binary at startup with "unexpected memory mapping".
+        if: matrix.preset == 'tsan'
+        run: sudo sysctl vm.mmap_rnd_bits=28
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} -DOB_NATIVE=OFF
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+      - name: Test
+        env:
+          TSAN_OPTIONS: halt_on_error=1
+          ASAN_OPTIONS: detect_leaks=1
+        run: ctest --preset ${{ matrix.preset }}
