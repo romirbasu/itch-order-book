@@ -32,21 +32,26 @@ public:
 
     // Producer thread only. Returns false if the queue is full.
     bool try_push(const T& value) noexcept {
-        // TODO(phase 4):
-        //  1. load tail_ (your own counter: relaxed is enough; why?)
-        //  2. if tail - cached_head_ == N, refresh cached_head_ from head_ (acquire: why?);
-        //     if it is still full, return false
-        //  3. write buf_[tail & kMask]
-        //  4. publish with tail_.store(tail + 1, release): this is what makes step 3 visible
-        return false;
+        const std::size_t t = tail_.load(std::memory_order_relaxed);
+        if (t - cached_head_ == N) {
+            cached_head_ = head_.load(std::memory_order_acquire);
+            if (t - cached_head_ == N) return false;
+        }
+        buf_[t & kMask] = value;
+        tail_.store(t + 1, std::memory_order_release);
+        return true;
     }
-
     // Consumer thread only. Returns false if the queue is empty.
     bool try_pop(T& out) noexcept {
-        // TODO(phase 4): the mirror image of try_push.
-        return false;
+        const std::size_t h = head_.load(std::memory_order_relaxed);
+        if (h == cached_tail_) {
+            cached_tail_ = tail_.load(std::memory_order_acquire);
+            if (h == cached_tail_) return false;
+        }
+        out = buf_[h & kMask];
+        head_.store(h + 1, std::memory_order_release);
+        return true;
     }
-
 private:
     static constexpr std::size_t kMask = N - 1;
 

@@ -15,11 +15,10 @@ public:
     MappedFile(const MappedFile&) = delete;
     MappedFile& operator=(const MappedFile&) = delete;
 
-    // TODO(exercise): implement move construction and move assignment (rule of five).
-    // The moved-from object must end up empty and safe to destroy, and move assignment must
-    // release what `*this` already holds. Then delete these two `= delete`s.
-    MappedFile(MappedFile&&) = delete;
-    MappedFile& operator=(MappedFile&&) = delete;
+    // Movable, not copyable: exactly one object owns the mapping. A moved-from object is
+    // empty and safe to destroy; move assignment releases what *this held first.
+    MappedFile(MappedFile&& other) noexcept;
+    MappedFile& operator=(MappedFile&& other) noexcept;
 
     [[nodiscard]] std::span<const std::byte> bytes() const noexcept { return {data_, size_}; }
 

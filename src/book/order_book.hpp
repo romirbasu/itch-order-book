@@ -69,6 +69,7 @@ public:
     [[nodiscard]] std::string check_invariants() const;
 
 private:
+    void unlink(Order* o);
     OrderPool* pool_;  // non-owning; the pool must outlive the book
 
     // Phase 2 baseline. Phase 6: replace these with cache-friendly structures and measure.

@@ -48,9 +48,7 @@ else()
   target_compile_options(ob_core PUBLIC
     -Wall -Wextra -Wpedantic -Wshadow
     # Frame pointers make perf/VTune call stacks reliable, for a very small cost.
-    -fno-omit-frame-pointer
-    # The stubs ignore their parameters. Delete this line once every TODO is filled in.
-    -Wno-unused-parameter)
+    -fno-omit-frame-pointer)
 endif()
 
 add_executable(itch_stats apps/itch_stats.cpp)

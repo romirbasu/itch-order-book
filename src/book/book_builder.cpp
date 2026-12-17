@@ -7,13 +7,44 @@ BookBuilder::BookBuilder(std::size_t order_reserve)
       books_(std::size_t{kMaxLocate} + 1),
       symbols_(std::size_t{kMaxLocate} + 1) {}
 
-// TODO(phase 2): count the message, then dispatch on m.type:
-//   R     remember m.symbol for m.locate
-//   A F   add            E C   execute       X   cancel
-//   D     remove         U     replace
-//   other ignore (just counted)
-// For E C X D U, a false return from the book means the order ref is unknown: count it.
-void BookBuilder::apply(const itch::Msg& m) {}
+// Dispatch on type. For E C X D U a false return from the book means the order ref is
+// unknown (e.g. the file starts mid-day), which is counted rather than treated as fatal.
+// C executes at a different price than the order's limit, but the order itself still rests at
+// its limit price, so it updates the book exactly like E.
+void BookBuilder::apply(const itch::Msg& m) {
+    ++stats_.messages;
+    using T = itch::MsgType;
+    bool ok = true;
+    switch (m.type) {
+        case T::StockDirectory:
+            symbols_[m.locate] = m.symbol;
+            return;
+        case T::AddOrder:
+        case T::AddOrderMpid:
+            ok = book_for(m.locate).add(m.order_id, m.side, m.price, m.qty);
+            break;
+        case T::OrderExecuted:
+        case T::OrderExecutedPrice:
+            ok = book_for(m.locate).execute(m.order_id, m.qty);
+            break;
+        case T::OrderCancel:
+            ok = book_for(m.locate).cancel(m.order_id, m.qty);
+            break;
+        case T::OrderDelete:
+            ok = book_for(m.locate).remove(m.order_id);
+            break;
+        case T::OrderReplace:
+            ok = book_for(m.locate).replace(m.order_id, m.new_order_id, m.price, m.qty);
+            break;
+        default:
+            return;
+    }
+    if (ok) {
+        ++stats_.book_updates;
+    } else {
+        ++stats_.unknown_order;
+    }
+}
 
 const OrderBook* BookBuilder::book(Locate locate) const { return books_[locate].get(); }
 

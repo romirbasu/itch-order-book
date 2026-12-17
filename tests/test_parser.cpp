@@ -129,6 +129,18 @@ TEST(Parser, PassesThroughMessagesTheBookIgnores) {
     EXPECT_EQ(msgs[3].qty, 20u);
 }
 
+TEST(Parser, ShortMessageDoesNotReadPastItsLength) {
+    ItchBuilder b;
+    b.raw('A', 20, 5, 77)  // claims to be an Add Order but is only 20 bytes long
+        .order_delete(5, 78, 9);
+    const auto msgs = parse_all(b.span());
+    ASSERT_EQ(msgs.size(), 2u);
+    EXPECT_EQ(msgs[0].type, MsgType::AddOrder);
+    EXPECT_EQ(msgs[0].order_id, 0u);  // body not decoded
+    EXPECT_EQ(msgs[0].ts, 77u);       // header still is
+    EXPECT_EQ(msgs[1].order_id, 9u);
+}
+
 TEST(Parser, StopsCleanlyAtTheEnd) {
     ItchBuilder b;
     b.order_delete(1, 1, 1).order_delete(1, 2, 2);

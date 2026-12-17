@@ -1,15 +1,17 @@
 // Phases 4 and 5: parser thread -> SPSC queue -> book-builder thread, with latency histograms.
 //
-//   replay <itch-file> [symbol=AAPL] [producer_cpu=2] [consumer_cpu=4]
+//   replay <itch-file> [symbol=AAPL] [producer_cpu=2] [consumer_cpu=4] [rate_msgs_per_sec=0]
 //
 // Pick two physical cores that share an L3 cache (on Linux: lscpu -e).
 //
-// About the numbers: the producer reads from memory far faster than the consumer applies
-// updates, so the queue sits full and "enqueue -> applied" is mostly time spent waiting in the
-// queue. That's real queueing delay, but it isn't per-message cost. For that, see
-// bench/bench_book.cpp.
-// TODO(phase 5): add a paced mode (fixed message rate, or the original ITCH timestamps) so the
-// queue isn't permanently full, and read up on coordinated omission before you trust a p99.
+// Unpaced (rate omitted or 0): the producer reads from memory far faster than the consumer
+// applies updates, so the queue sits full and latency is mostly time spent waiting in the
+// queue. Good for throughput, meaningless as a latency number.
+//
+// Paced (rate > 0): message i is scheduled at t0 + i / rate and latency is measured from that
+// *scheduled* time, not from when the producer got around to pushing it. If the system stalls,
+// every message delayed by the stall is charged for it. That avoids coordinated omission, where
+// a stalled producer silently stops generating the slow samples.
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -59,6 +61,7 @@ int main(int argc, char** argv) {
     const std::string symbol = argc > 2 ? argv[2] : "AAPL";
     const int producer_cpu = argc > 3 ? std::atoi(argv[3]) : 2;
     const int consumer_cpu = argc > 4 ? std::atoi(argv[4]) : 4;
+    const double rate = argc > 5 ? std::atof(argv[5]) : 0.0;
 
     try {
         auto queue = std::make_unique<Queue>();
@@ -94,9 +97,17 @@ int main(int argc, char** argv) {
         ob::itch::Parser parser(file.bytes());
         Envelope e{};
         std::uint64_t sent = 0;
+        const double ticks_per_msg = rate > 0 ? 1e9 / rate / ob::TscClock::ns_per_tick() : 0.0;
         const std::uint64_t t0 = ob::rdtsc();
         while (parser.next(e.msg)) {
-            e.enqueue_tsc = ob::rdtsc();
+            if (rate > 0) {
+                const auto due = t0 + static_cast<std::uint64_t>(static_cast<double>(sent) * ticks_per_msg);
+                while (ob::rdtsc() < due) {
+                }
+                e.enqueue_tsc = due;  // charge latency from the schedule, not from the push
+            } else {
+                e.enqueue_tsc = ob::rdtsc();
+            }
             while (!queue->try_push(e)) {
             }
             ++sent;

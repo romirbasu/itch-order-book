@@ -1,36 +1,74 @@
 #include "itch/parser.hpp"
 
+#include <cstring>
+
 #include "common/endian.hpp"
 
 namespace ob::itch {
 
-// TODO(phase 1): decode the common header, then each message type the book needs.
-//
-// Every message starts with the same 11 bytes:
-//   offset 0   type             1 byte
-//   offset 1   stock locate     2 bytes   be::u16
-//   offset 3   tracking number  2 bytes   (not needed)
-//   offset 5   timestamp        6 bytes   be::u48
-//
-// Worked example, Add Order 'A' (36 bytes):
-//   offset 11  order ref        8 bytes   be::u64
-//   offset 19  side             1 byte    'B' or 'S'
-//   offset 20  shares           4 bytes   be::u32
-//   offset 24  stock            8 bytes   space-padded ASCII
-//   offset 32  price            4 bytes   be::u32, 4 implied decimals
-//
-// Work out F E C X D U R S from section 4 of the spec. The test helper
-// tests/itch_builder.hpp encodes them, so the tests will tell you if an offset is off.
 Msg decode(const std::byte* p, std::size_t len) noexcept {
     Msg m{};
+    const char t = static_cast<char>(p[0]);
+    m.type = static_cast<MsgType>(t);
+    // Never read past the message: a header that's too short, or a known type whose length
+    // disagrees with the spec, yields only what can be read safely.
+    if (len < 11) return m;
+    m.locate = be::u16(p + 1);
+    m.ts = be::u48(p + 5);
+    const auto side = [](std::byte b) {
+        return static_cast<char>(b) == 'B' ? Side::Buy : Side::Sell;
+    };
+    if (len < expected_length(t)) return m;
+    switch (t) {
+        case 'A':
+        case 'F':
+            m.order_id = be::u64(p + 11);
+            m.side = side(p[19]);
+            m.qty = be::u32(p + 20);
+            std::memcpy(m.symbol.data(), p + 24, 8);
+            m.price = be::u32(p + 32);
+            break;
+        case 'E':
+            m.order_id = be::u64(p + 11);
+            m.qty = be::u32(p + 19);
+            break;
+        case 'C':
+            m.order_id = be::u64(p + 11);
+            m.qty = be::u32(p + 19);
+            m.price = be::u32(p + 32);
+            break;
+        case 'X':
+            m.order_id = be::u64(p + 11);
+            m.qty = be::u32(p + 19);
+            break;
+        case 'D':
+            m.order_id = be::u64(p + 11);
+            break;
+        case 'U':
+            m.order_id = be::u64(p + 11);
+            m.new_order_id = be::u64(p + 19);
+            m.qty = be::u32(p + 27);
+            m.price = be::u32(p + 31);
+            break;
+        case 'R':
+            std::memcpy(m.symbol.data(), p + 11, 8);
+            break;
+        case 'S':
+            m.event_code = static_cast<char>(p[11]);
+            break;
+        default:
+            break;
+    }
     return m;
 }
 
-// TODO(phase 1): read the 2-byte length at pos_, check that the whole message fits in what's
-// left of buf_, decode it, then advance pos_ past the prefix and the message.
-// On a truncated tail return false and leave pos_ where it is.
 bool Parser::next(Msg& out) noexcept {
-    return false;
+    if (buf_.size() - pos_ < 2) return false;
+    const std::size_t len = be::u16(buf_.data() + pos_);
+    if (buf_.size() - pos_ - 2 < len) return false;
+    out = decode(buf_.data() + pos_ + 2, len);
+    pos_ += 2 + len;
+    return true;
 }
 
 }  // namespace ob::itch

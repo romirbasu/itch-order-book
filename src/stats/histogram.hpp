@@ -36,8 +36,8 @@ public:
     void print(std::ostream& os, std::string_view title) const;
 
 private:
-    // TODO(phase 5): map a value to its bucket, and a bucket back to a value (its upper bound
-    // works well). std::bit_width helps.
+    // Value -> bucket, and bucket -> its inclusive upper bound (so reported percentiles err high,
+    // never low).
     static std::size_t bucket_index(std::uint64_t value) noexcept;
     static std::uint64_t bucket_value(std::size_t index) noexcept;
 
