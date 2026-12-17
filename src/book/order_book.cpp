@@ -7,7 +7,7 @@ LevelView view(const PriceLevel& l) { return {l.price, l.total_qty, l.count}; }
 }  // namespace
 
 OrderBook::~OrderBook() {
-    for (auto& [id, o] : orders_) pool_->release(o);
+    orders_.for_each([&](OrderId, Order* o) { pool_->release(o); });
 }
 
 void OrderBook::unlink(Order* o) {
@@ -21,7 +21,7 @@ void OrderBook::unlink(Order* o) {
 }
 
 bool OrderBook::add(OrderId id, Side side, Price price, Qty qty) {
-    if (qty == 0 || orders_.contains(id)) return false;
+    if (qty == 0 || id == OrderIndex::kEmpty || orders_.find(id)) return false;
     Order* o = pool_->allocate();
     if (!o) return false;
     o->id = id;
@@ -36,14 +36,13 @@ bool OrderBook::add(OrderId id, Side side, Price price, Qty qty) {
     }
     lvl->price = price;
     lvl->push_back(o);
-    orders_.emplace(id, o);
+    orders_.insert(id, o);
     return true;
 }
 
 bool OrderBook::execute(OrderId id, Qty qty) {
-    auto it = orders_.find(id);
-    if (it == orders_.end()) return false;
-    Order* o = it->second;
+    Order* o = orders_.find(id);
+    if (!o) return false;
     if (qty > o->qty) return false;
     if (qty == o->qty) {
         unlink(o);
@@ -55,9 +54,8 @@ bool OrderBook::execute(OrderId id, Qty qty) {
 }
 
 bool OrderBook::cancel(OrderId id, Qty qty) {
-    auto it = orders_.find(id);
-    if (it == orders_.end()) return false;
-    Order* o = it->second;
+    Order* o = orders_.find(id);
+    if (!o) return false;
     if (qty >= o->qty) {
         unlink(o);
     } else {
@@ -68,17 +66,17 @@ bool OrderBook::cancel(OrderId id, Qty qty) {
 }
 
 bool OrderBook::remove(OrderId id) {
-    auto it = orders_.find(id);
-    if (it == orders_.end()) return false;
-    unlink(it->second);
+    Order* o = orders_.find(id);
+    if (!o) return false;
+    unlink(o);
     return true;
 }
 
 bool OrderBook::replace(OrderId old_id, OrderId new_id, Price price, Qty qty) {
-    auto it = orders_.find(old_id);
-    if (it == orders_.end() || orders_.contains(new_id) || qty == 0) return false;
-    const Side side = it->second->side;
-    unlink(it->second);
+    Order* o = orders_.find(old_id);
+    if (!o || orders_.find(new_id) || new_id == OrderIndex::kEmpty || qty == 0) return false;
+    const Side side = o->side;
+    unlink(o);
     return add(new_id, side, price, qty);
 }
 
@@ -110,8 +108,8 @@ const Order* OrderBook::front(Side side) const {
 }
 
 const Order* OrderBook::find(OrderId id) const {
-    auto it = orders_.find(id);
-    return it == orders_.end() ? nullptr : it->second;
+    return orders_.find(id);
+
 }
 
 std::string OrderBook::check_invariants() const {
@@ -127,8 +125,7 @@ std::string OrderBook::check_invariants() const {
                 if (o->prev != prev) return "bad prev link";
                 if (o->level != &l) return "bad level pointer";
                 if (o->side != side || o->price != p) return "order in wrong level";
-                auto it = orders_.find(o->id);
-                if (it == orders_.end() || it->second != o) return "index mismatch";
+                if (orders_.find(o->id) != o) return "index mismatch";
                 total += o->qty;
                 ++count;
                 prev = o;

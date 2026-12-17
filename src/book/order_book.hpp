@@ -5,10 +5,10 @@
 #include <map>
 #include <optional>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 #include "book/order.hpp"
+#include "book/order_index.hpp"
 #include "book/order_pool.hpp"
 
 namespace ob {
@@ -75,7 +75,7 @@ private:
     // Phase 2 baseline. Phase 6: replace these with cache-friendly structures and measure.
     std::map<Price, PriceLevel, std::greater<>> bids_;  // best (highest) first
     std::map<Price, PriceLevel> asks_;                  // best (lowest) first
-    std::unordered_map<OrderId, Order*> orders_;
+    OrderIndex orders_;
 };
 
 }  // namespace ob
