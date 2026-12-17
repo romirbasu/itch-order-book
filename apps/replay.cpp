@@ -88,8 +88,13 @@ int main(int argc, char** argv) {
                 if (e.msg.type == ob::itch::MsgType::EndOfStream) break;
                 builder.apply(e.msg);
                 const std::uint64_t applied = ob::rdtsc();
-                queue_latency.record(ob::TscClock::to_ns(dequeued - e.enqueue_tsc));
-                total_latency.record(ob::TscClock::to_ns(applied - e.enqueue_tsc));
+                // TSCs on different cores can disagree by a few ticks; never let a tiny
+                // negative difference wrap around to a huge unsigned latency.
+                const auto since = [&](std::uint64_t t) {
+                    return t > e.enqueue_tsc ? ob::TscClock::to_ns(t - e.enqueue_tsc) : 0;
+                };
+                queue_latency.record(since(dequeued));
+                total_latency.record(since(applied));
             }
         });
 

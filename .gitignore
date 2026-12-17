@@ -6,3 +6,4 @@ data/*
 *.data
 *.data.old
 perf.data*
+results/

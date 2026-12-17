@@ -33,7 +33,6 @@ add_library(ob_core
   src/itch/mapped_file.cpp
   src/itch/parser.cpp
   src/book/price_level.cpp
-  src/book/order_pool.cpp
   src/book/order_book.cpp
   src/book/book_builder.cpp
   src/engine/matching_engine.cpp
@@ -56,6 +55,10 @@ target_link_libraries(itch_stats PRIVATE ob_core)
 
 add_executable(replay apps/replay.cpp)
 target_link_libraries(replay PRIVATE ob_core)
+
+add_executable(gen_itch tools/gen_itch.cpp)
+target_link_libraries(gen_itch PRIVATE ob_core)
+target_include_directories(gen_itch PRIVATE tests)  # reuses the test message builder
 
 if(OB_BUILD_TESTS)
   enable_testing()

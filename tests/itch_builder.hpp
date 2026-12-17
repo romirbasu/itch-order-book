@@ -100,6 +100,8 @@ public:
         return *this;
     }
 
+    void clear() noexcept { buf_.clear(); }
+
     [[nodiscard]] std::span<const std::byte> span() const noexcept { return buf_; }
     [[nodiscard]] std::size_t size() const noexcept { return buf_.size(); }
 
