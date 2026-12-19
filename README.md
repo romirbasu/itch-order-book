@@ -28,10 +28,10 @@ pulled in the six minutes before the Fed's 14:00 FOMC statement and took 15 minu
 
 ```mermaid
 flowchart LR
-    F["ITCH file<br/>(memory-mapped)"] --> P["Parser thread<br/>bounds-checked<br/>big-endian decode"]
-    P -- "64-byte messages" --> Q[("Lock-free SPSC ring<br/>cache-line padded")]
-    Q --> B["Book thread<br/>BookBuilder"]
-    B --> OB["8,695 order books"]
+    F["&nbsp;&nbsp;ITCH file&nbsp;&nbsp;<br/>&nbsp;&nbsp;(mmap)&nbsp;&nbsp;"] -- "bounds-checked<br/>big-endian decode" --> P["&nbsp;&nbsp;Parser thread&nbsp;&nbsp;"]
+    P -- "64-byte messages" --> Q[("&nbsp;&nbsp;SPSC ring&nbsp;&nbsp;<br/>&nbsp;&nbsp;lock-free&nbsp;&nbsp;")]
+    Q --> B["&nbsp;&nbsp;Book thread&nbsp;&nbsp;"]
+    B --> OB["&nbsp;&nbsp;8,695 order books&nbsp;&nbsp;"]
 ```
 
 | Part | Design | Why |
