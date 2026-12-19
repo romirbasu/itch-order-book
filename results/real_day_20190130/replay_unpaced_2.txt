@@ -1,0 +1,22 @@
+368366634 messages in 108.503 s (3.39 M msg/s)
+book updates 363118215, unknown order refs 0
+
+queue hop (enqueue -> dequeue): 368366634 samples
+  min              57 ns
+  p50        18874367 ns
+  p90        21889023 ns
+  p99        28966911 ns
+  p99.9      57147391 ns
+  p99.99    490733567 ns
+  max       492091405 ns
+end to end (enqueue -> book updated): 368366634 samples
+  min             111 ns
+  p50        18874367 ns
+  p90        21889023 ns
+  p99        28966911 ns
+  p99.9      57147391 ns
+  p99.99    490733567 ns
+  max       492091813 ns
+
+AAPL, top 5 levels (price x shares, orders)
+  -----------------------------

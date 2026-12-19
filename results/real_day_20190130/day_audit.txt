@@ -1,0 +1,7 @@
+messages            368366634 (11.25 GB) in 71.05 s, 5.18 M msg/s single-threaded
+book updates        363118215
+unknown order refs  0
+cross trades        17430
+books               8695 (invariant failures 0, crossed at end 0)
+live orders         peak at snapshots 1740687, at end of file 0
+tracked symbols     10 of 10 found

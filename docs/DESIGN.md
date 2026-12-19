@@ -32,6 +32,11 @@ mmap'd file ──► Parser (thread 1) ──► SpscQueue<Envelope> ──► 
 - Two threads because parsing and book updates then overlap, and the queue is the only point
   of contact. If the consumer falls behind, the queue fills and the producer spins: back-pressure,
   never unbounded memory.
+- What the real day showed: overlap only pays when both stages cost something. Parsing runs
+  at 32.5M msg/s and the book at ~5M, so on the real Nasdaq day the two-thread replay
+  (3.4M msg/s) is slower than one thread doing both (5.2M): the queue hop and per-message
+  timestamps cost more than the parsing they take off the book thread. The fix is several book
+  threads, sharded by stock locate (docs/REAL_DAY.md).
 
 ## 3. Ownership
 
@@ -108,8 +113,11 @@ cost is cross-core coherence traffic.
 
 ## 7. What I'd do next
 
-- Run on a full Nasdaq day; validate top of book against an independent implementation.
+(Done since: a full real Nasdaq day, validated against an independent implementation and
+published closing prices. See docs/REAL_DAY.md.)
+
 - Linux with isolated cores, plus `perf stat` / `perf c2c` cache-miss counts per change.
-- One book thread per group of symbols (shard by stock locate) to scale past one core.
+- One book thread per group of symbols (shard by stock locate) to scale past one core. The
+  real day says this is the next bottleneck to remove.
 - Kernel-bypass input (a pcap of the multicast feed through a userspace NIC stack) instead of a
   file.

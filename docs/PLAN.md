@@ -10,12 +10,13 @@
       slab pools, open-addressing order index, flat price ladder
 - [x] Queue experiment: false sharing across cores vs hyperthreads, cached indices
 - [x] Synthetic ITCH generator and repeatable benchmark scripts
-- [x] GitHub Actions CI: GCC + Clang, ASan/UBSan and TSan presets (runs once pushed)
+- [x] GitHub Actions CI: GCC + Clang, ASan/UBSan and TSan presets (green on GitHub)
+- [x] Real Nasdaq day (30 Jan 2019, 368M messages): zero unknown refs, zero orders left at
+      end of day, books byte-identical to an independent Python reference at 368 snapshots,
+      closing crosses match published closes (docs/REAL_DAY.md)
 
 ## Next
-- [ ] Push to GitHub and confirm CI is green (sanitizers have only run in CI, not locally)
-- [ ] Run on a real Nasdaq ITCH day; add the numbers to docs/RESULTS.md
-- [ ] Cross-check top of book for a few symbols against an independent ITCH implementation
 - [ ] Linux run with isolated cores; `perf stat` cache-miss counts per optimisation step
-- [ ] Shard symbols across several book threads
+- [ ] Shard symbols across several book threads (on real data the single book thread is the
+      bottleneck: two-thread replay is slower than one thread, see docs/REAL_DAY.md)
 - [ ] Try 128-byte padding (adjacent-line prefetcher) and huge pages for the mapped file

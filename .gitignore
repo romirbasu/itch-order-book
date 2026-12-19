@@ -6,4 +6,6 @@ data/*
 *.data
 *.data.old
 perf.data*
-results/
+# Benchmark output is local, except the committed real-day evidence.
+results/*
+!results/real_day_20190130/

@@ -1,0 +1,21 @@
+368366634 messages in 368.367 s (1.00 M msg/s)
+book updates 0, unknown order refs 0
+
+queue hop (enqueue -> dequeue): 368366634 samples
+  min               0 ns
+  p50             171 ns
+  p90             193 ns
+  p99         1089535 ns
+  p99.9     450887679 ns
+  p99.99    570425343 ns
+  max       584448000 ns
+end to end (enqueue -> book updated): 368366634 samples
+  min              54 ns
+  p50             217 ns
+  p90             250 ns
+  p99         1089535 ns
+  p99.9     450887679 ns
+  p99.99    570425343 ns
+  max       584448192 ns
+
+symbol AAPL not found in the stock directory

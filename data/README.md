@@ -13,3 +13,8 @@ Put ITCH files here. This folder is git-ignored apart from this note.
 
 Also download the spec PDF (Nasdaq TotalView-ITCH 5.0) and keep it next to the data. Section 4
 lists every message layout.
+
+To check the books on it end to end (docs/REAL_DAY.md): run `build/release/day_audit` and
+`tools/reference_book.py` on the file, then `tools/compare_snapshots.py` on their outputs.
+Nasdaq's directory also lists `.md5sum` files, but its server returns 404 for them; check the
+byte count against the listing instead, and let gzip verify its CRC when decompressing.

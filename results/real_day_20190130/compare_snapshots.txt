@@ -1,0 +1,12 @@
+368 snapshots, 36783 level rows compared (top 5 levels per side)
+  AAPL     3680 rows  OK
+  AMZN     3680 rows  OK
+  FB       3680 rows  OK
+  GOOGL    3672 rows  OK
+  IWM      3680 rows  OK
+  MSFT     3680 rows  OK
+  NVDA     3680 rows  OK
+  QQQ      3680 rows  OK
+  SPY      3680 rows  OK
+  TSLA     3671 rows  OK
+ALL MATCH
