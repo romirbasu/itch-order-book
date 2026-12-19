@@ -7,7 +7,7 @@ is not committed; see [data/README.md](../../data/README.md) to download it.
 |---|---|
 | `itch_stats.txt` | message counts by type and parse throughput |
 | `day_audit.txt` | single-threaded replay: book health across all 8,695 books |
-| `day_audit_profile.txt` | the same replay with every `apply()` timed: cost by symbol, slowest message |
+| `day_audit_profile.txt` | the same replay with every `apply()` timed (pinned, high priority): per-update latency histogram, cost by symbol, slowest message |
 | `reference_py.txt` | the independent Python reference's own summary |
 | `snapshots.csv` | top 5 levels per side for 10 symbols every 1M messages; C++ and Python produced this file byte-for-byte |
 | `compare_snapshots.txt` | row-by-row diff of the two implementations |

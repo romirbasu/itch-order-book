@@ -1,25 +1,33 @@
 profile: apply() time by symbol (top 15 of 8695 books)
   symbol       messages   ns/msg      share      cum
-  QQQ           3453285      130       0.8%     0.8%
-  SPY           3065460      122       0.7%     1.5%
-  GOOG          1675038      183       0.6%     2.0%
-  AAPL          1668775      172       0.5%     2.5%
-  GOOGL         1640668      174       0.5%     3.1%
-  AMD           1879547      142       0.5%     3.5%
-  MSFT          1653563      140       0.4%     4.0%
-  NVDA          1325980      172       0.4%     4.4%
-  AMZN           938958      240       0.4%     4.8%
-  FB            1298062      166       0.4%     5.2%
-  IWM           1969950       95       0.3%     5.5%
-  TVIX          1066901      167       0.3%     5.8%
-  TSLA           932261      181       0.3%     6.1%
-  TQQQ          1155495      146       0.3%     6.4%
-  MU            1180722      142       0.3%     6.7%
-  slowest single apply(): 3921.8 us, message 93851765, type D, symbol SAVE
-messages            368366634 (11.25 GB) in 76.05 s, 4.84 M msg/s single-threaded
+  QQQ           3453285      147       0.8%     0.8%
+  SPY           3065460      144       0.7%     1.4%
+  GOOG          1675038      204       0.5%     2.0%
+  AAPL          1668775      202       0.5%     2.5%
+  GOOGL         1640668      193       0.5%     3.0%
+  AMD           1879547      156       0.4%     3.4%
+  NVDA          1325980      200       0.4%     3.8%
+  MSFT          1653563      158       0.4%     4.2%
+  AMZN           938958      277       0.4%     4.6%
+  FB            1298062      192       0.4%     5.0%
+  IWM           1969950      116       0.3%     5.3%
+  TVIX          1066901      191       0.3%     5.7%
+  AABA          1419194      142       0.3%     6.0%
+  TSLA           932261      210       0.3%     6.3%
+  TQQQ          1155495      167       0.3%     6.6%
+book update latency, one apply() per message (rdtsc, includes ~10 ns timer cost): 363118215 samples
+  min               8 ns
+  p50             134 ns
+  p90             353 ns
+  p99             623 ns
+  p99.9          1543 ns
+  p99.99        36863 ns
+  max         6518659 ns
+  slowest single apply(): 6518.7 us, message 365065732, type D, symbol OLED
+messages            368366634 (11.25 GB) in 94.81 s, 3.89 M msg/s single-threaded
 book updates        363118215
 unknown order refs  0
 cross trades        17430
 books               8695 (invariant failures 0, crossed at end 0)
-live orders         peak at snapshots 1740687, at end of file 0
+live orders         peak at snapshots 1666522, at end of file 0
 tracked symbols     1 of 1 found

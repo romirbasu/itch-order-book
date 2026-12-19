@@ -115,7 +115,24 @@ What this showed that synthetic data didn't:
 - **No stretch of the day is slow.** Every 1M-message chunk took 190–278 ms single-threaded,
   so even the busiest stretch (the close) runs at 3.6M msg/s.
 
-### Latency
+### Book update latency
+
+`day_audit ... profile` times every single `apply()` with `rdtsc`, pinned to one P-core at high
+priority. Over the 363,118,215 messages that change a book (A, F, E, C, X, D, U):
+
+| p50 | p90 | p99 | p99.9 | p99.99 | max |
+|---|---|---|---|---|---|
+| **134 ns** | 353 ns | **623 ns** | 1.5 µs | 37 µs | 6.5 ms |
+
+This is the book's own cost per update, with no queue in the way, so the machine stalls that
+dominate the pipeline's p99 (below) touch only a handful of samples here. The spread from
+134 ns to 353 ns is cache behaviour: 8,695 books and 1.7M live orders don't fit in cache, so an
+update that misses on the order index or its price level pays a trip to DRAM. The timer itself
+adds about 10 ns. The single slowest update (6.5 ms, a delete on OLED) is far outside the
+p99.99, which is consistent with the thread being interrupted rather than the book doing work.
+
+### Pipeline latency
+
 
 Paced replay sends message *i* at a fixed schedule and measures from the scheduled time, so
 stalls are charged honestly (see RESULTS.md). At 1M msg/s, high priority, pinned to two

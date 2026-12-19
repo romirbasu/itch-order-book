@@ -27,6 +27,7 @@
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -36,6 +37,7 @@
 #include "common/platform.hpp"
 #include "itch/mapped_file.hpp"
 #include "itch/parser.hpp"
+#include "stats/histogram.hpp"
 
 namespace {
 
@@ -127,6 +129,7 @@ int main(int argc, char** argv) {
         std::uint64_t worst_cycles = 0, worst_index = 0;
         ob::Locate worst_locate = 0;
         char worst_type = 0;
+        ob::LatencyHistogram update_ns;  // profile mode: time of each book-changing apply()
         if (profile) ob::TscClock::calibrate();
 
         const auto t0 = std::chrono::steady_clock::now();
@@ -137,6 +140,19 @@ int main(int argc, char** argv) {
                 builder.apply(m);
                 const std::uint64_t d = ob::rdtsc() - a;
                 cycles[m.locate] += d;
+                switch (m.type) {  // only messages that change a book, not directory/admin
+                    case ob::itch::MsgType::AddOrder:
+                    case ob::itch::MsgType::AddOrderMpid:
+                    case ob::itch::MsgType::OrderExecuted:
+                    case ob::itch::MsgType::OrderExecutedPrice:
+                    case ob::itch::MsgType::OrderCancel:
+                    case ob::itch::MsgType::OrderDelete:
+                    case ob::itch::MsgType::OrderReplace:
+                        update_ns.record(ob::TscClock::to_ns(d));
+                        break;
+                    default:
+                        break;
+                }
                 ++msgs[m.locate];
                 if (d > worst_cycles) {
                     worst_cycles = d;
@@ -225,6 +241,9 @@ int main(int argc, char** argv) {
                             static_cast<double>(ob::TscClock::to_ns(cycles[loc])) / static_cast<double>(msgs[loc]),
                             share, cum);
             }
+            std::fflush(stdout);
+            update_ns.print(std::cout, "book update latency, one apply() per message (rdtsc, includes ~10 ns timer cost)");
+            std::cout.flush();
             std::printf("  slowest single apply(): %.1f us, message %llu, type %c, symbol %s\n",
                         static_cast<double>(ob::TscClock::to_ns(worst_cycles)) / 1e3,
                         static_cast<unsigned long long>(worst_index), worst_type,
