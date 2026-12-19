@@ -1,6 +1,9 @@
 // Phases 4 and 5: parser thread -> SPSC queue -> book-builder thread, with latency histograms.
 //
-//   replay <itch-file> [symbol=AAPL] [producer_cpu=2] [consumer_cpu=4] [rate_msgs_per_sec=0]
+//   replay <itch-file> [symbol=AAPL] [producer_cpu=2] [consumer_cpu=4] [rate_msgs_per_sec=0] [nobook]
+//
+// nobook: the consumer dequeues and timestamps but skips the book update. Used to tell stalls
+// caused by book work apart from stalls caused by the machine (docs/REAL_DAY.md).
 //
 // Pick two physical cores that share an L3 cache (on Linux: lscpu -e).
 //
@@ -62,6 +65,7 @@ int main(int argc, char** argv) {
     const int producer_cpu = argc > 3 ? std::atoi(argv[3]) : 2;
     const int consumer_cpu = argc > 4 ? std::atoi(argv[4]) : 4;
     const double rate = argc > 5 ? std::atof(argv[5]) : 0.0;
+    const bool skip_book = argc > 6 && std::string(argv[6]) == "nobook";
 
     try {
         auto queue = std::make_unique<Queue>();
@@ -86,7 +90,7 @@ int main(int argc, char** argv) {
                 if (!queue->try_pop(e)) continue;  // busy-spin: lowest latency, burns a core
                 const std::uint64_t dequeued = ob::rdtsc();
                 if (e.msg.type == ob::itch::MsgType::EndOfStream) break;
-                builder.apply(e.msg);
+                if (!skip_book) builder.apply(e.msg);
                 const std::uint64_t applied = ob::rdtsc();
                 // TSCs on different cores can disagree by a few ticks; never let a tiny
                 // negative difference wrap around to a huge unsigned latency.

@@ -56,6 +56,9 @@ target_link_libraries(itch_stats PRIVATE ob_core)
 add_executable(replay apps/replay.cpp)
 target_link_libraries(replay PRIVATE ob_core)
 
+add_executable(day_audit apps/day_audit.cpp)
+target_link_libraries(day_audit PRIVATE ob_core)
+
 add_executable(gen_itch tools/gen_itch.cpp)
 target_link_libraries(gen_itch PRIVATE ob_core)
 target_include_directories(gen_itch PRIVATE tests)  # reuses the test message builder
