@@ -113,6 +113,23 @@ TEST(Parser, DecodesStockDirectoryAndSystemEvent) {
     EXPECT_EQ(sym(msgs[1]), "QQQ     ");
 }
 
+TEST(Parser, DecodesCrossTrade) {
+    ItchBuilder b;
+    b.cross_trade(7, 57'600'000'000'000, 1'234'567, "AAPL", 1'652'500, 42, 'C')
+        .cross_trade(7, 1, 5'000'000'000ull, "AAPL", 1, 43, 'O');  // > 2^32 shares
+    const auto msgs = parse_all(b.span());
+    ASSERT_EQ(msgs.size(), 2u);
+    EXPECT_EQ(msgs[0].type, MsgType::CrossTrade);
+    EXPECT_EQ(msgs[0].locate, 7u);
+    EXPECT_EQ(msgs[0].ts, 57'600'000'000'000u);
+    EXPECT_EQ(msgs[0].qty, 1'234'567u);
+    EXPECT_EQ(sym(msgs[0]), "AAPL    ");
+    EXPECT_EQ(msgs[0].price, 1'652'500u);
+    EXPECT_EQ(msgs[0].cross_type, 'C');
+    EXPECT_EQ(msgs[1].qty, 0xFFFFFFFFu);  // saturates instead of wrapping
+    EXPECT_EQ(msgs[1].cross_type, 'O');
+}
+
 TEST(Parser, PassesThroughMessagesTheBookIgnores) {
     ItchBuilder b;
     b.add_order(1, 1, 1, Side::Buy, 10, "A", 100)

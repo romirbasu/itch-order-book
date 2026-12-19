@@ -87,6 +87,18 @@ public:
         return *this;
     }
 
+    ItchBuilder& cross_trade(Locate locate, Timestamp ts, std::uint64_t shares,
+                             std::string_view symbol, Price price, std::uint64_t match,
+                             char cross_type) {
+        std::byte* p = begin('Q', locate, ts);
+        be::store<std::uint64_t>(p + 11, shares);
+        put_symbol(p + 19, symbol);
+        be::store<std::uint32_t>(p + 27, price);
+        be::store<std::uint64_t>(p + 31, match);
+        p[39] = to_byte(cross_type);
+        return *this;
+    }
+
     // Any message as header plus zeroed body, e.g. raw('P', 44) for a trade the book ignores,
     // or an invented type to check that the parser skips unknown messages by length.
     ItchBuilder& raw(char type, std::size_t len, Locate locate = 0, Timestamp ts = 0) {

@@ -78,10 +78,12 @@ struct Msg {
     Timestamp ts{};                // every message: ns since midnight
     OrderId order_id{};            // A F E C X D; for U, the original order ref
     OrderId new_order_id{};        // U: the new order ref
-    Qty qty{};                     // A F: shares; E C: executed; X: cancelled; U: new shares
-    Price price{};                 // A F U: limit price; C: execution price
-    std::array<char, 8> symbol{};  // R A F: ticker, space-padded
+    Qty qty{};                     // A F: shares; E C: executed; X: cancelled; U: new shares;
+                                   // Q: cross shares (saturated to 32 bits)
+    Price price{};                 // A F U: limit price; C: execution price; Q: cross price
+    std::array<char, 8> symbol{};  // R A F Q: ticker, space-padded
     char event_code{};             // S: 'O' 'S' 'Q' 'M' 'E' 'C'
+    char cross_type{};             // Q: 'O' opening, 'C' closing, 'H' halt/IPO, 'I' intraday
 };
 
 static_assert(std::is_trivially_copyable_v<Msg>);

@@ -50,6 +50,16 @@ Msg decode(const std::byte* p, std::size_t len) noexcept {
             m.qty = be::u32(p + 27);
             m.price = be::u32(p + 31);
             break;
+        case 'Q': {
+            // Cross trade: the opening/closing auction print. Shares is 64-bit on the wire;
+            // no single cross comes near 2^32 shares, but saturate rather than wrap.
+            const std::uint64_t shares = be::u64(p + 11);
+            m.qty = shares > 0xFFFFFFFFull ? 0xFFFFFFFFu : static_cast<Qty>(shares);
+            std::memcpy(m.symbol.data(), p + 19, 8);
+            m.price = be::u32(p + 27);
+            m.cross_type = static_cast<char>(p[39]);
+            break;
+        }
         case 'R':
             std::memcpy(m.symbol.data(), p + 11, 8);
             break;
